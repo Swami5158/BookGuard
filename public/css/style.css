@@ -1,0 +1,286 @@
+body {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-optical-sizing: auto !important;
+  font-weight: 400 !important; /* or 700, etc. */
+  font-style: normal !important;
+}
+
+.navbar {
+  height: 75px;
+  background-color: white;
+}
+
+.fa-compass {
+  color: #fe424d;
+  font-size: 2rem;
+}
+
+.nav-link {
+  color: #222222 !important;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.container {
+  flex: 1;
+}
+
+/* Footer */
+
+.f-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 1.2rem 3rem;
+
+  border-top: 1px solid #dddddd;
+  background-color: #f7f7f7;
+
+  font-size: 0.95rem;
+}
+
+.f-info-left {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.f-info-right {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.f-info a {
+  text-decoration: none;
+  color: #222222;
+}
+
+.f-info a:hover {
+  text-decoration: underline;
+}
+
+.f-info-right i {
+  font-size: 1.2rem;
+}
+
+.f-info-right a {
+  color: #222222;
+  font-size: 1.2rem;
+  transition: 0.2s;
+  margin-left: 0.3rem;
+}
+
+.f-info-right a:hover {
+  color: black;
+  transform: translateY(-2px);
+}
+
+/* Cards */
+.card {
+  border: none !important;
+  margin-bottom: 2rem;
+}
+
+.card-img-top {
+  border-radius: 1rem !important;
+  width: 100% !important;
+  object-fit: cover !important;
+}
+
+.card-body {
+  padding: 0 !important;
+}
+
+.card-text p {
+  font-weight: 400;
+}
+
+.listing-link {
+  text-decoration: none;
+}
+
+/* Card Effect */
+.card-img-overlay {
+  opacity: 0;
+}
+
+.card-img-overlay:hover {
+  opacity: 0.2;
+  background-color: white;
+}
+
+/* New Page */
+.add-btn {
+  background-color: #fe424d !important;
+  border: none !important;
+}
+
+/* Show Page */
+.show-img {
+  height: 30vh;
+}
+
+.delete-btn {
+  background-color: #fe424d !important;
+  border: none !important;
+}
+
+/* Reviews */
+/* Container */
+.review-container {
+  margin: 50px auto;
+}
+
+/* Card */
+.review-card {
+  background: #fff;
+  padding: 30px;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  transition: 0.3s;
+}
+
+.review-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+
+/* Heading */
+.review-title {
+  text-align: center;
+  margin-bottom: 25px;
+  font-weight: 700;
+  color: #333;
+}
+
+/* Form Groups */
+.form-group {
+  margin-bottom: 22px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #444;
+}
+
+/* Range Slider */
+input[type="range"] {
+  width: 100%;
+  accent-color: #ff5a5f;
+  cursor: pointer;
+}
+
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+/* Textarea */
+textarea {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  resize: vertical;
+  font-size: 15px;
+  transition: 0.3s;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: #ff5a5f;
+  box-shadow: 0 0 0 4px rgba(255, 90, 95, 0.15);
+}
+
+/* Button */
+.review-btn {
+  width: 100%;
+  background: #ff5a5f;
+  color: white;
+  border: none;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.review-btn:hover {
+  background: #e74c52;
+  transform: scale(1.02);
+}
+
+.review-btn:active {
+  transform: scale(0.98);
+}
+
+/* Review Section */
+.review-heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 40px 0 20px;
+  color: #333;
+}
+
+/* Review Card */
+.review-card-item {
+  border: none;
+  border-radius: 15px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  margin-bottom: 20px;
+  transition: all 0.3s ease;
+}
+
+.review-card-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+
+.review-card-item .card-body {
+  padding: 20px;
+}
+
+/* User Name */
+.review-user {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 12px;
+}
+
+/* Comment */
+.review-comment {
+  font-size: 1rem;
+  color: #555;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+/* Rating Badge */
+.review-rating {
+  display: inline-block;
+  background: #ff5a5f;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 25px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* MAP */
+#map {
+  height: 400px;
+  width: 80vh;
+}

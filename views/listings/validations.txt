@@ -1,0 +1,13 @@
+*Validations:
+
+Two types:
+
+1. Client side (form)
+2. Server side(joi) -> {
+    joi Schema -> Schema validation function -> middleware function
+}
+
+***Now we have done the functionality of , if we delete a review it also now gets deleted from the listing's reviews array.
+
+But now we want to do sth like , if we delete a listing , we also delete all the reviews associated with that listing from database.
+-> and for that we will use the middleware function of mongoose which is called 'pre' and 'post' hooks in the models folder in file listing.js
