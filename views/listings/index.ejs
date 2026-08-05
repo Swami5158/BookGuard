@@ -1,4 +1,4 @@
-<% layout("/layouts/boilerplate") %> <%= success %>
+<% layout("/layouts/boilerplate") %>
 <style>
   #filters {
     display: flex;
@@ -9,6 +9,8 @@
     margin-right: 2rem;
     opacity: 0.8;
     align-items: center;
+    text-decoration: none;
+    color: inherit;
   }
 
   .filter:hover {
@@ -38,66 +40,75 @@
 <body>
   <br /><br />
   <div id="filters">
-    <div class="filter">
+    <a href="/listings" class="filter">
       <div>
         <i class="fa-solid fa-fire-flame-curved"></i>
       </div>
       <p>Trending</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Rooms" class="filter">
       <div>
         <i class="fa-solid fa-bed"></i>
       </div>
       <p>Rooms</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Iconic Cities" class="filter">
       <div>
         <i class="fa-solid fa-mountain-city"></i>
       </div>
       <p>Iconic Cities</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Mountains" class="filter">
       <div>
         <i class="fa-solid fa-mountain"></i>
       </div>
       <p>Mountains</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Castles" class="filter">
       <div>
         <i class="fa-brands fa-fort-awesome"></i>
       </div>
-      <p>Castels</p>
-    </div>
-    <div class="filter">
+      <p>Castles</p>
+    </a>
+
+    <a href="/listings?category=Arctic" class="filter">
       <div>
         <i class="fa-solid fa-igloo"></i>
       </div>
       <p>Arctic</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Camping" class="filter">
       <div>
         <i class="fa-solid fa-tents"></i>
       </div>
       <p>Camping</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Farms" class="filter">
       <div>
-        <i class="fa-solid fa-tents"></i>
+        <i class="fa-solid fa-wheat-awn"></i>
       </div>
       <p>Farms</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Domes" class="filter">
       <div>
         <i class="fa-solid fa-landmark-dome"></i>
       </div>
       <p>Domes</p>
-    </div>
-    <div class="filter">
+    </a>
+
+    <a href="/listings?category=Boats" class="filter">
       <div>
         <i class="fa-solid fa-sailboat"></i>
       </div>
       <p>Boats</p>
-    </div>
+    </a>
 
     <div class="tax-toggle">
       <div class="form-check-reverse form-switch">

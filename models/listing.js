@@ -43,10 +43,12 @@ const listingSchema = new Schema({
       "Rooms",
       "Iconic Cities",
       "Mountains",
-      "Castels",
+      "Castles",
       "Arctic",
       "Camping",
       "Farms",
+      "Domes",
+      "Boats",
     ],
   },
 });
