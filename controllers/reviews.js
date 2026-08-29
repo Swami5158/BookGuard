@@ -1,5 +1,6 @@
 const Listing = require("../models/listing.js");
 const Review = require("../models/review.js");
+const { safeDel } = require("../utils/redisClient.js");
 
 module.exports.createReview = async (req, res) => {
   let listing = await Listing.findById(req.params.id);
@@ -10,8 +11,9 @@ module.exports.createReview = async (req, res) => {
   await newReview.save();
   await listing.save();
 
-  req.flash("success", "New Review Added");
+  await safeDel([`listing:${listing._id}`]);
 
+  req.flash("success", "New Review Added");
   res.redirect(`/listings/${listing._id}`);
 };
 
@@ -19,6 +21,9 @@ module.exports.destroyReview = async (req, res) => {
   let { id, reviewId } = req.params;
   await Listing.findByIdAndUpdate(id, { $pull: { reviews: reviewId } });
   await Review.findByIdAndDelete(reviewId);
+
+  await safeDel([`listing:${id}`]);
+
   req.flash("success", "Review Deleted");
   res.redirect(`/listings/${id}`);
 };

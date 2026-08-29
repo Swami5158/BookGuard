@@ -15,6 +15,7 @@ const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
+const { connectRedis } = require("./utils/redisClient.js");
 
 const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
@@ -97,6 +98,17 @@ app.use((err, req, res, next) => {
   res.render("error.ejs", { err });
   // res.status(statusCode).send(message);
 });
+
+async function startServer() {
+  try {
+    await connectRedis();
+    console.log("Redis Connected..");
+  } catch (error) {
+    console.error("Redis unavailable, starting without cache: ", error);
+  }
+}
+
+startServer();
 
 app.listen(8080, () => {
   console.log("server is listening to port 8080");
