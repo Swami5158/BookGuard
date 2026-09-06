@@ -1,9 +1,11 @@
 const Listing = require("../models/listing");
+const Booking = require("../models/booking");
 const mbxGeocoding = require("@mapbox/mapbox-sdk/services/geocoding");
 const wrapAsync = require("../utils/wrapAsync");
 const mapToken = process.env.MAP_TOKEN;
 const geocodingClient = mbxGeocoding({ accessToken: mapToken });
 const { redisClient, safeDel } = require("../utils/redisClient");
+const { findById } = require("../models/review");
 
 module.exports.index = async (req, res) => {
   const { category } = req.query;
@@ -44,7 +46,6 @@ module.exports.renderNewForm = (req, res) => {
 module.exports.showListing = async (req, res) => {
   const { id } = req.params;
   const cacheKey = `listing:${id}`;
-  const start = Date.now();
 
   let cached = null;
 
@@ -54,22 +55,12 @@ module.exports.showListing = async (req, res) => {
     console.error("Redis GET failed, falling back to DB:", err.message);
   }
 
-  if (cached) {
-    console.log(`[CACHE HIT] ${Date.now() - start}ms`);
-
-    return res.render("./listings/show.ejs", {
-      listing: JSON.parse(cached),
-    });
-  }
-
   const listing = await Listing.findById(id)
     .populate({
       path: "reviews",
       populate: { path: "author" },
     })
     .populate("owner");
-
-  console.log(`[CACHE MISS - DB query] ${Date.now() - start}ms`);
 
   if (!listing) {
     req.flash("error", "Listing you requested does not exist");
@@ -166,4 +157,88 @@ module.exports.destroyListing = async (req, res) => {
   console.log(deletedList);
   req.flash("success", "Listing Deleted!!");
   res.redirect("/listings");
+};
+
+module.exports.confirmBooking = async (req, res) => {
+  let { id } = req.params;
+  const listing = await Listing.findOneAndUpdate(
+    { _id: id, bookingLock: false },
+    { $set: { bookingLock: true } },
+  );
+
+  // if the lisiting which is not locked is available then try booking
+  if (listing) {
+    try {
+      const bookings = await Booking.find({ listing: req.params.id });
+      const bookedDates = bookings.map((booking) => ({
+        checkIn: booking.checkIn,
+        checkOut: booking.checkOut,
+      }));
+
+      let isBooked = false;
+
+      for (let date of bookedDates) {
+        let inTime = new Date(req.body.booking.checkIn);
+        let outTime = new Date(req.body.booking.checkOut);
+
+        // 1
+        if (inTime < date.checkIn && outTime < date.checkIn) {
+          continue;
+        }
+
+        // Case 2
+        else if (inTime > date.checkOut && outTime > date.checkOut) {
+          continue;
+        }
+
+        // case 3
+        else {
+          isBooked = true;
+          break;
+        }
+      }
+
+      if (isBooked) {
+        req.flash("error", "The slot is already booked !!");
+        return res.redirect("/listings");
+      }
+
+      const userId = req.user._id;
+      const listingId = req.params.id;
+      const newBooking = new Booking(req.body.booking);
+      newBooking.user = userId;
+      newBooking.listing = listingId;
+      await newBooking.save();
+
+      req.flash("success", "Listing booked successfully !!");
+      res.redirect("/listings");
+    } finally {
+      // irrespctive of whether the booking is done or not , always remove the lock
+      await Listing.findOneAndUpdate(
+        { _id: id, bookingLock: true },
+        { $set: { bookingLock: false } },
+      );
+    }
+  }
+
+  // if the listing is already locked , it returns NULL , so in that case tell the other user to wait
+  else {
+    req.flash("error", "Try after sometime !!");
+    return res.redirect("/listings");
+  }
+};
+
+module.exports.renderBookingForm = async (req, res) => {
+  let { id } = req.params;
+  const listing = await Listing.findById(id);
+  const bookings = await Booking.find({ listing: id });
+  const bookedDates = bookings.map((booking) => ({
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+  }));
+
+  res.render("./listings/booking.ejs", {
+    bookedDates: bookedDates,
+    listing: listing,
+  });
 };

@@ -1,5 +1,6 @@
 const { createClient } = require("redis");
 
+// creates redis client that node can use to communicate with redis
 const redisClient = createClient({
   url: process.env.REDIS_URL,
   socket: {
@@ -7,10 +8,12 @@ const redisClient = createClient({
   },
 });
 
+// throws error if connection is failed
 redisClient.on("error", (error) => {
   console.error("Redis Client Error : ", error);
 });
 
+// connects with redis with help of client , if already not connected
 async function connectRedis() {
   if (!redisClient.isOpen) {
     await redisClient.connect();
@@ -18,6 +21,7 @@ async function connectRedis() {
   }
 }
 
+// handles deletion of keys in redis and also handles the error
 async function safeDel(keys) {
   try {
     if (keys.length) await redisClient.del(keys);

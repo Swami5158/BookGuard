@@ -1,8 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const wrapAsync = require("../utils/wrapAsync.js");
-const Listing = require("../models/listing.js");
-const { isLoggedIn, isOwner, validateListing } = require("../middleware.js");
+const { isLoggedIn } = require("../middleware/auth.js");
+const { isOwner } = require("../middleware/ownership.js");
+const { validateListing } = require("../middleware/validation.js");
 const listingController = require("../controllers/listings.js");
 
 const multer = require("multer");
@@ -41,5 +42,11 @@ router.get(
   isOwner,
   wrapAsync(listingController.renderEditForm),
 );
+
+// booking listing
+router
+  .route("/:id/book")
+  .get(isLoggedIn, wrapAsync(listingController.renderBookingForm))
+  .post(isLoggedIn, wrapAsync(listingController.confirmBooking));
 
 module.exports = router;

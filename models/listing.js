@@ -51,6 +51,10 @@ const listingSchema = new Schema({
       "Boats",
     ],
   },
+  bookingLock: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 // Middleware addded for deleting all the reviews associated with a listing (which has been deleted, and as soon as it is deleted this middleware gets triggered)
