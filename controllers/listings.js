@@ -55,6 +55,20 @@ module.exports.showListing = async (req, res) => {
     console.error("Redis GET failed, falling back to DB:", err.message);
   }
 
+  // 1. Cache hit
+  if (cached) {
+    try {
+      const listing = JSON.parse(cached);
+      return res.render("./listings/show.ejs", { listing });
+    } catch (err) {
+      console.error(
+        "Failed to parse cached JSON, falling back to DB:",
+        err.message,
+      );
+    }
+  }
+
+  // 2 . Cache Miss , use databse
   const listing = await Listing.findById(id)
     .populate({
       path: "reviews",
@@ -67,8 +81,12 @@ module.exports.showListing = async (req, res) => {
     return res.redirect("/listings");
   }
 
+  // 3. Save to Redis for subsequent requests , here we know that its not present in redis for sure
   try {
-    await redisClient.set(cacheKey, JSON.stringify(listing), { EX: 60 });
+    const payload = JSON.stringify(listing);
+    console.log(payload);
+    await redisClient.set(cacheKey, payload, { EX: 60 });
+    // await redisClient.set(cacheKey, JSON.stringify(listing), { EX: 60 });
   } catch (err) {
     console.error("Redis SET failed:", err.message);
   }
@@ -83,6 +101,8 @@ module.exports.createListing = async (req, res) => {
       limit: 1,
     })
     .send();
+
+  console.log(response);
 
   let url = req.file.path;
   let filename = req.file.filename;
@@ -122,9 +142,12 @@ module.exports.updateListing = async (req, res) => {
   const oldListing = await Listing.findById(id);
   const oldCategory = oldListing.category;
 
+  console.log(`Old category is : ${oldCategory}`);
   let listing = await Listing.findByIdAndUpdate(id, {
     ...req.body.listing,
   });
+
+  console.log(`Updated listing category is : ${listing.category}`);
 
   if (typeof req.file !== "undefined") {
     let url = req.file.path;

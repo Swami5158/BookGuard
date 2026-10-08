@@ -110,7 +110,6 @@ async function startServer() {
     });
   } catch (error) {
     console.error("Redis unavailable", error);
-    
   }
 }
 

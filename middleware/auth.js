@@ -4,7 +4,6 @@ module.exports.isLoggedIn = (req, res, next) => {
     req.flash("error", "you must be logged in to create Listing");
     return res.redirect("/login");
   }
-  console.log("Docker hot reload test");
   next();
 };
 
