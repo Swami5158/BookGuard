@@ -24,7 +24,16 @@ const bookingSchema = new Schema({
     type: Number,
     required: true,
   },
-});
+  status: {
+    type: String,
+    enum: ["pending", "confirmed", "cancelled"],
+    default: "confirmed",
+  },
+},
+  { timestamps: true }
+);
+
+bookingSchema.index({ listing: 1, status: 1, checkIn: 1, checkOut: 1 });
 
 const Booking = mongoose.model("Booking", bookingSchema);
 module.exports = Booking;

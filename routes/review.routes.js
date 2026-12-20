@@ -4,7 +4,7 @@ const wrapAsync = require("../utils/wrapAsync.js");
 const { isLoggedIn } = require("../middleware/auth.js");
 const { isReviewAuthor } = require("../middleware/ownership.js");
 const { validateReview } = require("../middleware/validation.js");
-const reviewController = require("../controllers/reviews.js");
+const reviewController = require("../controllers/reviews.controller.js");
 
 // Review Route
 router.post(

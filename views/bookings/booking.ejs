@@ -1,0 +1,201 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="row">
+  <div class="col-8 offset-2">
+    <br /><br />
+
+    <h3>Book your Stay</h3>
+    <br />
+
+    <form
+      id="booking-form"
+      method="POST"
+      action="/listings/<%= listing._id %>/book"
+      novalidate
+      class="needs-validation"
+    >
+      <div class="mb-3">
+        <label for="checkIn" class="form-label">Check-in Date</label>
+        <input
+          name="booking[checkIn]"
+          type="date"
+          class="form-control"
+          required
+        />
+        <div class="invalid-feedback">Please select a check-in date.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="checkOut" class="form-label">Check-out Date</label>
+        <input
+          name="booking[checkOut]"
+          type="date"
+          class="form-control"
+          required
+        />
+        <div class="invalid-feedback">Please select a check-out date.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="guests" class="form-label">Number of Guests</label>
+        <input
+          name="booking[guests]"
+          type="number"
+          min="1"
+          class="form-control"
+          required
+        />
+        <div class="invalid-feedback">Please enter the number of guests.</div>
+      </div>
+
+      <button class="btn btn-dark">Book</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+  const submitBtn = bookingForm.querySelector('button[type="submit"], button');
+  const bookingForm = document.getElementById("booking-form");
+  const checkInInput = bookingForm.querySelector('input[name="booking[checkIn]"]');
+  const checkOutInput = bookingForm.querySelector('input[name="booking[checkOut]"]');
+
+  let pendingOrder = null; // { key, options, expiresAt }
+  let isSubmitting = false;
+
+  // Clear cached order if the user changes the dates
+  function clearPendingOrder() {
+    pendingOrder = null;
+  }
+
+  checkInInput.addEventListener("change" , clearPendingOrder);
+  checkOutInput.addEventListener("change" , clearPendingOrder);
+
+  function openCheckOut(options){
+    const rzp = new Razorpay(options);
+
+    rzp.on("payment.failed" , function(response){
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Retry Payment";
+      alert(response.error?.description || "Payment failed. You can retry.");
+    });
+
+    rzp.open();
+  }
+
+
+  bookingForm.addEventListener("submit" , async function (e) {
+    e.preventDefault(); // prevents default submission of form and reloading/navigating of page
+
+    if(isSubmitting) return;
+
+    if (!bookingForm.checkValidity()) {
+      bookingForm.classList.add("was-validated");
+      return;
+    }
+
+    const formData = new FormData(bookingForm);
+    const checkIn = formData.get("booking[checkIn]");
+    const checkOut = formData.get("booking[checkOut]");
+    const guests = Number(formData.get("booking[guests]"));
+    const dateKey = `${checkIn}|${checkOut}`; 
+
+    // Reuse the existing order if the user closed the modal and clicked Book again
+    if(pendingOrder && pendingOrder.key === dateKey && Date.now() < pendingOrder.expiresAt){
+      openCheckOut(pendingOrder.options);
+      return;
+    }
+
+    isSubmitting = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Creating booking...";
+
+    try {
+      // send req to the route which redirects to confirmBooking function in controllers 
+    // confrimBooking updates the bookings table and make a booking and creates a razorpay order as well
+
+      const res = await fetch("/listings/<%= listing._id %>/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          booking : {checkIn , checkOut , guests},
+        }),
+      });
+      
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.error || "Could not create booking order.");
+        return;
+      }
+
+    // "Open a checkout window for this particular order, with this amount and currency."
+    const options = {
+      "key": data.key_id, // Enter the Key ID generated from the Dashboard
+      "amount": data.amount, // Amount is in currency subunits. 
+      "currency": data.currency,
+      "name": "WanderLust", //your business name
+      "description": "Stay Booking",
+      "order_id": data.order_id, 
+
+      // now send the details of payment to the backend to the route which gets redirected to 
+      // verifyPayment function in controllers
+      handler: async function (response){
+        const verifyRes = await fetch("/bookings/verify-payment" , {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bookingId: data.bookingId,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          }),
+        });
+
+        const verifyData = await verifyRes.json();
+        if (verifyRes.ok && verifyData.verified) {
+          pendingOrder = null;
+          window.location.href = verifyData.redirectUrl; // or wherever you show confirmation
+        } 
+        else {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Book";
+          alert(verifyData.error || "Payment verification failed.");
+        }
+      },
+      modal : {
+        ondismiss: function(){
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Resume Payment";
+        }
+      },
+      prefill: {
+        name: "<%= (typeof currUser !== 'undefined' && currUser && currUser.username) ? currUser.username : '' %>",
+        email: "<%= (typeof currUser !== 'undefined' && currUser && currUser.email) ? currUser.email : '' %>",
+      },
+      theme: {
+        color: "#212529",
+      },
+    };
+
+    pendingOrder = {
+      key: dateKey,
+      options,
+      expiresAt: Date.now() + 9 * 60 * 1000, // just under the 10-min server hold
+    }
+
+    openCheckOut(options);
+    
+    } catch (err) {
+      alert("Network error. Please try again.");
+    }
+    finally{
+      isSubmitting = false;
+      if (!pendingOrder) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Book";
+      }
+    }
+  });
+</script>

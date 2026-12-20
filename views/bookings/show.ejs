@@ -1,0 +1,38 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="container py-5" style="max-width: 720px;">
+  <div class="card shadow-sm">
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0">Booking #<%= booking.id %></h1>
+        <span class="badge bg-secondary text-uppercase"><%= booking.status %></span>
+      </div>
+
+      <dl class="row mb-4">
+        <dt class="col-sm-4">Listing ID</dt>
+        <dd class="col-sm-8"><%= booking.listingId %></dd>
+
+        <dt class="col-sm-4">Stay Range</dt>
+        <dd class="col-sm-8"><%= booking.stayRange %></dd>
+
+        <dt class="col-sm-4">Created At</dt>
+        <dd class="col-sm-8"><%= new Date(booking.createdAt).toLocaleString("en-IN") %></dd>
+
+        <dt class="col-sm-4">Payment Status</dt>
+        <dd class="col-sm-8"><%= payment ? payment.status : "none" %></dd>
+
+        <% if (payment && payment.razorpayOrderId) { %>
+          <dt class="col-sm-4">Order ID</dt>
+          <dd class="col-sm-8"><code><%= payment.razorpayOrderId %></code></dd>
+        <% } %>
+
+        <% if (payment && payment.razorpayPaymentId) { %>
+          <dt class="col-sm-4">Payment ID</dt>
+          <dd class="col-sm-8"><code><%= payment.razorpayPaymentId %></code></dd>
+        <% } %>
+      </dl>
+
+      <a href="/listings/<%= booking.listingId %>" class="btn btn-outline-secondary">Back to Listing</a>
+    </div>
+  </div>
+</div>

@@ -1,26 +1,125 @@
 <style>
+  .navbar-custom {
+    background-color: #ffffff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    padding: 0.75rem 1.5rem;
+  }
+
+  .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #fe424d !important;
+    font-weight: 700;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+    text-decoration: none;
+  }
+
+  .navbar-brand i {
+    font-size: 1.75rem;
+    transition: transform 0.3s ease;
+  }
+
+  .navbar-brand:hover i {
+    transform: rotate(25deg);
+  }
+
+  .nav-link-custom {
+    color: #222222 !important;
+    font-weight: 500;
+    padding: 0.5rem 1rem !important;
+    border-radius: 25px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .nav-link-custom:hover {
+    background-color: #f7f7f7;
+    color: #fe424d !important;
+  }
+
+  .search-form {
+    background: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 30px;
+    padding: 0.3rem 0.4rem 0.3rem 1rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.2s ease;
+  }
+
+  .search-form:focus-within {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    border-color: #bbbbbb;
+  }
+
+  .search-input {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    background: transparent;
+    font-size: 0.9rem;
+    min-width: 210px;
+  }
+
   .btn-search {
     background-color: #fe424d;
-    color: white;
+    color: #ffffff;
     border-radius: 25px;
-    padding: 0 1rem 0 1rem;
+    padding: 0.45rem 1.15rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: background-color 0.2s ease, transform 0.15s ease;
   }
+
   .btn-search:hover {
+    background-color: #e0313c;
+    color: #ffffff;
+    transform: scale(1.02);
+  }
+
+  .btn-auth-signup {
     background-color: #fe424d;
-    color: white;
-  }
-  .btn-search i {
-    display: inline;
-    margin-right: 0.5rem;
-  }
-  .search-input {
+    color: #ffffff !important;
     border-radius: 25px;
+    padding: 0.45rem 1.1rem !important;
+    font-weight: 600;
+    margin-left: 0.35rem;
+    transition: background-color 0.2s ease;
+  }
+
+  .btn-auth-signup:hover {
+    background-color: #e0313c;
+    color: #ffffff !important;
+  }
+
+  .btn-auth-logout {
+    border: 1px solid #dddddd;
+    border-radius: 25px;
+    padding: 0.45rem 1.1rem !important;
+    font-weight: 500;
+    color: #222222 !important;
+    margin-left: 0.35rem;
+    transition: all 0.2s ease;
+  }
+
+  .btn-auth-logout:hover {
+    border-color: #fe424d;
+    color: #fe424d !important;
+    background-color: #fff5f5;
   }
 </style>
 
-<nav class="navbar navbar-expand-md bg-body-light border-bottom sticky-top">
+<nav class="navbar navbar-expand-md navbar-custom border-bottom sticky-top">
   <div class="container-fluid">
-    <a class="navbar-brand"><i class="fa-regular fa-compass"></i></a>
+    <a class="navbar-brand" href="/listings">
+      <i class="fa-regular fa-compass"></i>
+      <span>Wanderlust</span>
+    </a>
+
     <button
       class="navbar-toggler"
       type="button"
@@ -32,32 +131,45 @@
     >
       <span class="navbar-toggler-icon"></span>
     </button>
+
     <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
       <div class="navbar-nav">
-        <a class="nav-link" href="/listings">Explore</a>
+        <a class="nav-link nav-link-custom" href="/listings">Explore</a>
       </div>
 
-      <div class="navbar-nav ms-auto">
-        <form class="d-flex" role="search">
+      <!-- Pill-shaped Search Bar -->
+      <div class="navbar-nav ms-auto my-2 my-md-0">
+        <form class="d-flex align-items-center search-form" role="search" action="/listings" method="GET">
           <input
-            class="form-control me-2"
+            class="form-control search-input me-2"
             type="search"
-            placeholder="Search Destinations"
-            class="search-input"
+            name="q"
+            placeholder="Search destinations..."
+            aria-label="Search destinations"
           />
           <button class="btn btn-search" type="submit">
-            <i class="fa-solid fa-magnifying-glass"></i>Search
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Search</span>
           </button>
         </form>
       </div>
 
-      <div class="navbar-nav ms-auto">
-        <a class="nav-link" href="/listings/new">Airbnb your home</a>
-        <% if(!currUser){ %>
-        <a class="nav-link active" href="/signup"><b>Sign up</b></a>
-        <a class="nav-link" href="/login"><b>Login</b></a>
-        <% } %> <% if(currUser){ %>
-        <a class="nav-link" href="/logout"><b>Logout</b></a>
+      <!-- Auth & Host Links -->
+      <div class="navbar-nav ms-auto align-items-md-center">
+        <a class="nav-link nav-link-custom" href="/listings/new">
+          <i class="fa-solid fa-plus me-1"></i>Airbnb your home
+        </a>
+
+        <% if (!locals.currUser) { %>
+          <a class="nav-link nav-link-custom" href="/login">Login</a>
+          <a class="nav-link btn-auth-signup" href="/signup">Sign up</a>
+        <% } %>
+
+        <% if (locals.currUser) { %>
+          <span class="nav-link text-muted small d-none d-lg-inline">
+            <i class="fa-regular fa-circle-user me-1"></i><%= locals.currUser.username %>
+          </span>
+          <a class="nav-link btn-auth-logout" href="/logout">Logout</a>
         <% } %>
       </div>
     </div>

@@ -38,8 +38,44 @@
 
       <div class="mb-3">
         <label for="image" class="form-label">Upload Listing Image</label>
-        <input name="listing[image]" type="file" class="form-control" />
+        <input 
+          id="image" 
+          name="listing[image]" 
+          type="file" 
+          accept="image/jpeg,image/png,image/webp"
+          class="form-control" />
+          <div id="imageError" class="form-text text-danger d-none"></div>
       </div>
+
+      <script>
+        const MAX_FILE_SIZE_MB = 5;
+        const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+        const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+        const imageInput = document.getElementById("image");
+        const imageError = document.getElementById("imageError");
+
+        imageInput.addEventListener("change" , () => {
+          const file = imageInput.files[0];
+          imageError.textContent = "";
+          imageError.classList.add("d-none")
+
+          if (!file) return;
+
+          if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+            imageError.textContent = "Please choose a JPG, PNG, or WebP image.";
+            imageError.classList.remove("d-none");
+            imageInput.value = "";
+            return;
+          }
+
+          if (file.size > MAX_FILE_SIZE_BYTES){
+            imageError.textContent = `File size is ${(file.size / (1024 * 1024)).toFixed(2)} MB. Please choose an image under ${MAX_FILE_SIZE_MB} MB.`;
+            imageError.classList.remove("d-none");
+            imageInput.value = "";
+          }
+        })
+      </script>
 
       <div class="row">
         <div class="mb-3 col-4">

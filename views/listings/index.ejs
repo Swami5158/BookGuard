@@ -7,15 +7,18 @@
   .filter {
     text-align: center;
     margin-right: 2rem;
-    opacity: 0.8;
+    opacity: 0.7;
     align-items: center;
     text-decoration: none;
     color: inherit;
+    padding-bottom: 0.25rem;
   }
 
-  .filter:hover {
+  .filter:hover,
+  .filter.active-filter {
     opacity: 1;
     cursor: pointer;
+    border-bottom: 2px solid #fe424d;
   }
 
   .filter p {
@@ -36,77 +39,68 @@
     display: flex;
     align-items: center;
   }
+
+  .pagination .page-link {
+    color: #222;
+  }
+
+  .pagination .page-item.active .page-link {
+    background-color: #fe424d;
+    border-color: #fe424d;
+    color: #fff;
+  }
 </style>
+
 <body>
   <br /><br />
   <div id="filters">
-    <a href="/listings" class="filter">
-      <div>
-        <i class="fa-solid fa-fire-flame-curved"></i>
-      </div>
+    <a href="/listings" class="filter <%= !category ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-fire-flame-curved"></i></div>
       <p>Trending</p>
     </a>
 
-    <a href="/listings?category=Rooms" class="filter">
-      <div>
-        <i class="fa-solid fa-bed"></i>
-      </div>
+    <a href="/listings?category=Rooms" class="filter <%= category === 'Rooms' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-bed"></i></div>
       <p>Rooms</p>
     </a>
 
-    <a href="/listings?category=Iconic Cities" class="filter">
-      <div>
-        <i class="fa-solid fa-mountain-city"></i>
-      </div>
+    <a href="/listings?category=Iconic Cities" class="filter <%= category === 'Iconic Cities' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-mountain-city"></i></div>
       <p>Iconic Cities</p>
     </a>
 
-    <a href="/listings?category=Mountains" class="filter">
-      <div>
-        <i class="fa-solid fa-mountain"></i>
-      </div>
+    <a href="/listings?category=Mountains" class="filter <%= category === 'Mountains' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-mountain"></i></div>
       <p>Mountains</p>
     </a>
 
-    <a href="/listings?category=Castles" class="filter">
-      <div>
-        <i class="fa-brands fa-fort-awesome"></i>
-      </div>
+    <a href="/listings?category=Castles" class="filter <%= category === 'Castles' ? 'active-filter' : '' %>">
+      <div><i class="fa-brands fa-fort-awesome"></i></div>
       <p>Castles</p>
     </a>
 
-    <a href="/listings?category=Arctic" class="filter">
-      <div>
-        <i class="fa-solid fa-igloo"></i>
-      </div>
+    <a href="/listings?category=Arctic" class="filter <%= category === 'Arctic' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-igloo"></i></div>
       <p>Arctic</p>
     </a>
 
-    <a href="/listings?category=Camping" class="filter">
-      <div>
-        <i class="fa-solid fa-tents"></i>
-      </div>
+    <a href="/listings?category=Camping" class="filter <%= category === 'Camping' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-tents"></i></div>
       <p>Camping</p>
     </a>
 
-    <a href="/listings?category=Farms" class="filter">
-      <div>
-        <i class="fa-solid fa-wheat-awn"></i>
-      </div>
+    <a href="/listings?category=Farms" class="filter <%= category === 'Farms' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-wheat-awn"></i></div>
       <p>Farms</p>
     </a>
 
-    <a href="/listings?category=Domes" class="filter">
-      <div>
-        <i class="fa-solid fa-landmark-dome"></i>
-      </div>
+    <a href="/listings?category=Domes" class="filter <%= category === 'Domes' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-landmark-dome"></i></div>
       <p>Domes</p>
     </a>
 
-    <a href="/listings?category=Boats" class="filter">
-      <div>
-        <i class="fa-solid fa-sailboat"></i>
-      </div>
+    <a href="/listings?category=Boats" class="filter <%= category === 'Boats' ? 'active-filter' : '' %>">
+      <div><i class="fa-solid fa-sailboat"></i></div>
       <p>Boats</p>
     </a>
 
@@ -127,39 +121,85 @@
 
   <br />
 
-  <div class="row row-cols-lg-3 row-cols-md-3 row-cols-sm-1">
-    <% for(let listing of allListings){ %>
-    <a href="/listings/<%= listing._id%>" class="listing-link">
-      <div class="card col">
-        <img
-          src="<%= listing.image.url %>"
-          class="card-img-top"
-          alt="listing/image"
-          style="height: 20rem"
-        />
-        <div class="card-img-overlay"></div>
-        <div class="card-body">
-          <p class="card-text">
-            <b><%= listing.title %></b>
-            <br />
-            <i><%= listing.description %></i>
-            <br /><br />
-            <b>&#8377; <%= listing.price.toLocaleString("en-IN") %>/night</b>
-            <i class="tax-info">&nbsp;&nbsp;+18% GST</i>
-            <br /><br />
-          </p>
+  <% if (allListings.length === 0) { %>
+    <div class="text-center my-5">
+      <h4>No listings found on this page.</h4>
+      <a href="/listings" class="btn btn-dark mt-2">Back to all listings</a>
+    </div>
+  <% } else { %>
+    <div class="row row-cols-lg-3 row-cols-md-3 row-cols-sm-1">
+      <% for (let listing of allListings) { %>
+      <a href="/listings/<%= listing._id %>" class="listing-link">
+        <div class="card col">
+          <img
+            src="<%= listing.image.url %>"
+            class="card-img-top"
+            alt="listing/image"
+            style="height: 20rem"
+          />
+          <div class="card-img-overlay"></div>
+          <div class="card-body">
+            <p class="card-text">
+              <b><%= listing.title %></b>
+              <br />
+              <i><%= listing.description %></i>
+              <br /><br />
+              <b>&#8377; <%= listing.price.toLocaleString("en-IN") %>/night</b>
+              <i class="tax-info">&nbsp;&nbsp;+18% GST</i>
+              <br /><br />
+            </p>
+          </div>
         </div>
-      </div>
-    </a>
-    <%}%>
-  </div>
+      </a>
+      <% } %>
+    </div>
+  <% } %>
+
+  <!-- Pagination Controls -->
+  <% if (totalPages > 1) { %>
+    <nav aria-label="Listings pagination" class="my-4">
+      <ul class="pagination justify-content-center">
+        <!-- Previous -->
+        <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' %>">
+          <a
+            class="page-link"
+            href="/listings?page=<%= currentPage - 1 %><%= category ? '&category=' + encodeURIComponent(category) : '' %>"
+          >
+            Previous
+          </a>
+        </li>
+
+        <!-- Page Numbers -->
+        <% for (let i = 1; i <= totalPages; i++) { %>
+          <li class="page-item <%= currentPage === i ? 'active' : '' %>">
+            <a
+              class="page-link"
+              href="/listings?page=<%= i %><%= category ? '&category=' + encodeURIComponent(category) : '' %>"
+            >
+              <%= i %>
+            </a>
+          </li>
+        <% } %>
+
+        <!-- Next -->
+        <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' %>">
+          <a
+            class="page-link"
+            href="/listings?page=<%= currentPage + 1 %><%= category ? '&category=' + encodeURIComponent(category) : '' %>"
+          >
+            Next
+          </a>
+        </li>
+      </ul>
+    </nav>
+  <% } %>
 </body>
 
 <script>
   let taxSwitch = document.getElementById("switchCheckDefault");
   taxSwitch.addEventListener("change", () => {
     let taxInfo = document.getElementsByClassName("tax-info");
-    for (info of taxInfo) {
+    for (let info of taxInfo) {
       if (taxSwitch.checked) {
         info.style.display = "inline";
       } else {

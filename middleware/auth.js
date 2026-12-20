@@ -1,8 +1,17 @@
 module.exports.isLoggedIn = (req, res, next) => {
   if (!req.isAuthenticated()) {
     req.session.redirectUrl = req.originalUrl;
-    req.flash("error", "you must be logged in to create Listing");
+    req.flash("error", "you must be logged in !!");
     return res.redirect("/login");
+  }
+  next();
+};
+
+module.exports.isLoggedInApi = (req, res, next) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({
+      error: "Session expired. Please log in again.",
+    });
   }
   next();
 };

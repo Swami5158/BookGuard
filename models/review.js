@@ -18,4 +18,7 @@ const reviewSchema = new Schema({
   },
 });
 
+// Fetch all reviews written by a specific user, newest first:
+reviewSchema.index({ author: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Review", reviewSchema);

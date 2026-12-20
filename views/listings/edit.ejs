@@ -40,13 +40,48 @@
 
       <div class="mb-3 col-6">
         Original Listing Image
-        <img src="<%= originalImageUrl %>" />
-      </div>
+        <img src="<%= originalImageUrl %>" alt="Original listing image" class="img-thumbnail" style="max-height: 180px;" />      </div>
 
       <div class="mb-3">
-        <label for="image" class="form-label">Upload new Image</label>
-        <input name="listing[image]" type="file" class="form-control" />
+        <label for="image" class="form-label">Upload New Image</label>
+        <input 
+          id="image" 
+          name="listing[image]" 
+          type="file" 
+          accept="image/jpeg,image/png,image/webp"
+          class="form-control" />
+          <div id="imageError" class="form-text text-danger d-none"></div>
       </div>
+
+      <script>
+        const MAX_FILE_SIZE_MB = 5;
+        const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+        const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+        const imageInput = document.getElementById("image");
+        const imageError = document.getElementById("imageError");
+
+        imageInput.addEventListener("change" , () => {
+          const file = imageInput.files[0];
+          imageError.textContent = "";
+          imageError.classList.add("d-none")
+
+          if (!file) return;
+
+          if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+            imageError.textContent = "Please choose a JPG, PNG, or WebP image.";
+            imageError.classList.remove("d-none");
+            imageInput.value = "";
+            return;
+          }
+
+          if (file.size > MAX_FILE_SIZE_BYTES){
+            imageError.textContent = `File size is ${(file.size / (1024 * 1024)).toFixed(2)} MB. Please choose an image under ${MAX_FILE_SIZE_MB} MB.`;
+            imageError.classList.remove("d-none");
+            imageInput.value = "";
+          }
+        })
+      </script>
 
       <div class="row">
         <div class="mb-3 col-4">
@@ -84,6 +119,17 @@
           />
           <div class="invalid-feedback">Please Enter valid Location</div>
         </div>
+
+        <div class="mb-3">
+        <% const categories = ["Rooms", "Iconic Cities", "Mountains", "Castles", "Arctic", "Camping", "Farms", "Domes", "Boats"]; %>
+<label for="category" class="form-label">Category</label>
+<select name="listing[category]" id="category" class="form-select">
+  <% for (let cat of categories) { %>
+    <option value="<%= cat %>" <%= listing.category === cat ? "selected" : "" %>><%= cat %></option>
+  <% } %>
+</select>
+      
+
       </div>
 
       <button class="btn btn-dark edit-btn">Edit</button>

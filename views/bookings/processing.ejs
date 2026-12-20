@@ -1,0 +1,109 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="container py-5" style="max-width: 600px;">
+  <div class="card shadow-sm">
+    <div class="card-body text-center p-4">
+      <div id="spinner" class="spinner-border mb-3" role="status" aria-hidden="true"></div>
+      <h1 class="h4 mb-2">Finalizing Your Booking</h1>
+      <p id="status-text" class="text-muted mb-4">
+        <% if (initialStatus === "expired") { %>
+          Payment received late — checking date availability...
+        <% } else { %>
+          Signature verified — waiting for Razorpay webhook confirmation...
+        <% } %>
+      </p>
+
+      <button id="refresh-btn" type="button" class="btn btn-outline-primary" hidden>
+        Check status again
+      </button>
+      <a href="/listings" class="btn btn-link d-block mt-3">Back to listings</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bookingId = <%= Number(bookingId) %>;
+
+  const statusText = document.getElementById("status-text");  
+  const spinner = document.getElementById("spineer");
+  const retryBtn = document.getElementById("refresh-btn");
+
+  let attempts = 0;
+  const maxAttempts = 23;
+
+  async function checkBookingStatus() {
+    try {
+      // ask backend for latest booking status
+      const res = await fetch(`/bookings/${bookingId}/status`);
+
+      if(res.status === 401){
+        showMessage("Your session expired. Please log in again to view your booking.");
+        return;
+      }
+      
+      if(!res.ok){
+        throw new Error("Could not fetch booking status");
+      }
+
+      const data = await res.json();
+
+      // Case 1 : Booking successfully confirmed 
+      if(data.bookingStatus === "confirmed"){
+        statusText.textContent = "Booking confirmed! Redirecting...";
+        window.location.href = `/bookings/${bookingId}`;
+      }
+
+      // Case 2 : Payment received but booking not confirmed
+      if(data.paymentStatus === "refunded"){
+        showMessage(
+          "These dates were no longer available. A refund has been initiated."
+        );
+        return;
+      }
+
+      // Case 3 : Payment failed
+      if(data.paymentStatus === "failed"){
+        showMessage("Payment failed. Please try again.");
+        return;
+      }
+
+      // Case 4 : Payment processing
+      statusText.textContent = "Waiting for Razorpay webhook confirmation...";
+
+      attempts++;
+
+      // Stop polling after approx. 45 sec
+      if(attempts >= maxAttempts){
+        showMessage(
+          "Your booking is still being finalized. Please check again.",
+          true
+        );
+        return;
+      }
+
+      // check again after 2 sec
+      setTimeout(checkBookingStatus, 2000);
+
+    } catch (error) {
+      showMessage("Unable to contact the server. Please try again.", true);
+    }
+  }
+
+  // Display a message and optionally show retry button
+  function showMessage(message, showRetry = false) {
+    spinner.hidden = true;
+    statusText.textContent = message;
+    retryBtn.hidden = !showRetry;
+  }
+
+  // if user clicks retry start polling again
+  retryBtn.addEventListener("click" , () =>{
+    attempts = 0;
+    spinner.hidden = false;
+    retryBtn.hidden = true;
+    checkBookingStatus();
+  });
+
+  // Start checking as soon as the page loads
+  checkBookingStatus();
+</script>
