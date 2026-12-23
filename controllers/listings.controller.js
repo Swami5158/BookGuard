@@ -1,5 +1,6 @@
 const Listing = require("../models/listing.js");
-const { getCache , setCache } = require("../utils/redisCache.js");
+const { getCache, setCache, invalidateByPattern } = require("../utils/redisCache.js");
+const { safeDel } = require("../utils/redisClient.js");
 const { destroyCloudinaryAsset } = require("../utils/cloudinaryCleanup.js")
 const { geocodeListing } = require("../utils/geocodeListing.js");
 const ExpressError = require('../utils/ExpressError.js');
@@ -149,21 +150,21 @@ module.exports.createListing = async (req, res,next) => {
 
       const savedListing = await newListing.save();
 
-      const keysToInvalidate = ["listings:all"];
-    
+      const invalidations = [invalidateByPattern("listings:all:page:*")];
       if (savedListing.category) {
-        keysToInvalidate.push(`listings:category:${savedListing.category}`);
+        invalidations.push(
+          invalidateByPattern(`listings:category:${savedListing.category}:page:*`),
+        );
       }
-    
-    try {
-      await safeDel(keysToInvalidate);
-    }
-    catch (cacheErr) {
-      console.error(
-        "Cache invalidation failed after listing creation:",
-        cacheErr.message,
-      );
-    }
+
+      try {
+        await Promise.all(invalidations);
+      } catch (cacheErr) {
+        console.error(
+          "Cache invalidation failed after listing creation:",
+          cacheErr.message,
+        );
+      }
     req.flash(
       "success",
       geocoded
@@ -239,18 +240,25 @@ module.exports.updateListing = async (req, res) => {
     await destroyCloudinaryAsset(oldImageFilename);
   }
 
-  const keysToInvalidate = [`listing:${id}`, "listings:all"];
-  if (previousCategory)
-    keysToInvalidate.push(`listings:category:${previousCategory}`);
-
+  const invalidations = [
+    safeDel([`listing:${id}`]),
+    invalidateByPattern("listings:all:page:*"),
+  ];
+  if (previousCategory) {
+    invalidations.push(
+      invalidateByPattern(`listings:category:${previousCategory}:page:*`),
+    );
+  }
   if (
     existingListing.category &&
     existingListing.category !== previousCategory
   ) {
-    keysToInvalidate.push(`listings:category:${existingListing.category}`);
+    invalidations.push(
+      invalidateByPattern(`listings:category:${existingListing.category}:page:*`),
+    );
   }
 
-  await safeDel(keysToInvalidate);
+  await Promise.all(invalidations);
 
   req.flash("success", "Listing Updated");
   res.redirect(`/listings/${id}`);
@@ -269,13 +277,17 @@ module.exports.destroyListing = async (req, res) => {
     await destroyCloudinaryAsset(deletedList.image.filename);
   }
 
-  const keysToInvalidate = [`listing:${id}`, "listings:all"];
-
+  const invalidations = [
+    safeDel([`listing:${id}`]),
+    invalidateByPattern("listings:all:page:*"),
+  ];
   if (deletedList && deletedList.category) {
-    keysToInvalidate.push(`listings:category:${deletedList.category}`);
+    invalidations.push(
+      invalidateByPattern(`listings:category:${deletedList.category}:page:*`),
+    );
   }
-  
-  await safeDel(keysToInvalidate);
+
+  await Promise.all(invalidations);
   
   req.flash("success", "Listing Deleted!!");
   return res.redirect("/listings");

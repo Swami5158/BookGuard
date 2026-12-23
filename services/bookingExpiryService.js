@@ -1,37 +1,40 @@
-const { eq, and, lt, inArray } = require("drizzle-orm");
+const { eq, and, lt, inArray, sql } = require("drizzle-orm");
 const { bookings, payments } = require("../db/schema");
 
 async function expireStaleBookings(db) {
-    const now = new Date();
+    return await db.transaction(async (tx) => {
+        const now = new Date();
 
-    const expiredBookings = await db
-        .update(bookings)
-        .set({ status: "expired" })
-        .where(
-            and(
-                eq(bookings.status, "pending_payment"),
-                lt(bookings.expiresAt, now)
+        const expiredBookings = await tx
+            .update(bookings)
+            .set({ status: "expired" })
+            .where(
+                and(
+                    eq(bookings.status, "pending_payment"),
+                    lt(bookings.expiresAt, sql`NOW()`)
+                )
             )
-        )
-        .returning({ id: bookings.id });
-    
-    if (expiredBookings.length === 0) {
-        return 0;
-    }
+            .returning({ id: bookings.id });
 
-    const expiredIds = expiredBookings.map((b) => b.id);
+        if (expiredBookings.length === 0) {
+            return 0;
+        }
 
-    await db
-        .update(payments)
-        .set({ status: "failed" })
-        .where(
-            and(
-                inArray(payments.bookingId, expiredIds),
-                eq(payments.status, "created")
-            )
-    );
-    
-    return expiredIds;
+        const expiredIds = expiredBookings.map((b) => b.id);
+
+        await tx
+            .update(payments)
+            .set({ status: "failed" })
+            .where(
+                and(
+                    inArray(payments.bookingId, expiredIds),
+                    eq(payments.status, "created")
+                )
+            );
+
+        return expiredIds.length;
+
+    });
 }
 
-module.exports = {expireStaleBookings};
+module.exports = { expireStaleBookings };

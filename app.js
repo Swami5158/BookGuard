@@ -47,57 +47,57 @@ app.use("/webhooks", webhookRouter);
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "/public")));
-// app.use(
-//   helmet({
-//     contentSecurityPolicy: {
-//       directives: {
-//         defaultSrc: ["'self'"],
-//         scriptSrc: [
-//           "'self'",
-//           "'unsafe-inline'",
-//           "https://cdn.jsdelivr.net",
-//           "https://api.mapbox.com",
-//           "https://checkout.razorpay.com",
-//         ],
-//         frameSrc: [
-//           "'self'",
-//           "https://api.razorpay.com",
-//           "https://checkout.razorpay.com",
-//         ],
-//         connectSrc: [
-//           "'self'",
-//           "https://api.mapbox.com",
-//           "https://events.mapbox.com",
-//           "https://api.razorpay.com",
-//           "https://lumberjack.razorpay.com",
-//         ],
-//         imgSrc: [
-//           "'self'",
-//           "data:",
-//           "blob:",
-//           "https://res.cloudinary.com",
-//           "https://images.unsplash.com",
-//           "https://api.mapbox.com",
-//           "https://*.razorpay.com",
-//         ],
-//         styleSrc: [
-//           "'self'",
-//           "'unsafe-inline'",
-//           "https://cdn.jsdelivr.net",
-//           "https://cdnjs.cloudflare.com",
-//           "https://fonts.googleapis.com",
-//           "https://api.mapbox.com",
-//         ],
-//         fontSrc: [
-//           "'self'",
-//           "https://cdnjs.cloudflare.com",
-//           "https://fonts.gstatic.com",
-//         ],
-//         workerSrc: ["'self'", "blob:"],
-//       },
-//     },
-//   }),
-// );
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "https://cdn.jsdelivr.net",
+          "https://api.mapbox.com",
+          "https://checkout.razorpay.com",
+        ],
+        frameSrc: [
+          "'self'",
+          "https://api.razorpay.com",
+          "https://checkout.razorpay.com",
+        ],
+        connectSrc: [
+          "'self'",
+          "https://api.mapbox.com",
+          "https://events.mapbox.com",
+          "https://api.razorpay.com",
+          "https://lumberjack.razorpay.com",
+        ],
+        imgSrc: [
+          "'self'",
+          "data:",
+          "blob:",
+          "https://res.cloudinary.com",
+          "https://images.unsplash.com",
+          "https://api.mapbox.com",
+          "https://*.razorpay.com",
+        ],
+        styleSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "https://cdn.jsdelivr.net",
+          "https://cdnjs.cloudflare.com",
+          "https://fonts.googleapis.com",
+          "https://api.mapbox.com",
+        ],
+        fontSrc: [
+          "'self'",
+          "https://cdnjs.cloudflare.com",
+          "https://fonts.gstatic.com",
+        ],
+        workerSrc: ["'self'", "blob:"],
+      },
+    },
+  }),
+);
 
 app.use((req, res, next) => {
   if (req.body) mongoSanitize.sanitize(req.body);
@@ -114,17 +114,17 @@ app.use((req, res, next) => {
   next();
 });
 
-// app.use(hpp());
+app.use(hpp());
 
-// app.use(cors({
-//   origin: process.env.CLIENT_URL || "http://localhost:8080",
-//   credentials: true,
-//   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'],
-//   allowedHeaders: ["Content-Type","Authorization","X-Requested-With","device-remember-token","Access-Control-Allow-Origin","Origin","Accept"],
-// }));
+app.use(cors({
+  origin: process.env.CLIENT_URL || "http://localhost:8080",
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'],
+  allowedHeaders: ["Content-Type","Authorization","X-Requested-With","device-remember-token","Access-Control-Allow-Origin","Origin","Accept"],
+}));
 
 // Sanitize req.body, req.params, and req.query before routes & controllers
-// app.use(sanitizeRequest);
+app.use(sanitizeRequest);
 
 const store = MongoStore.create({
   mongoUrl: dbUrl,

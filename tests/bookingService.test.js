@@ -1,11 +1,13 @@
+require("dotenv/config");
 const { describe, it, before, after, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
+const { performance } = require("node:perf_hooks");
 const mongoose = require("mongoose");
-const { eq } = require("drizzle-orm");
+const { eq, inArray } = require("drizzle-orm");
 const { db } = require("../db");
-const { bookings: Booking } = require("../db/schema");
+const { bookings: Booking, payments: Payment } = require("../db/schema");
 const Listing = require("../models/listing.js");
-const bookingService = require("../services/bookingService");
+const bookingService = require("../services/createNewBookings");
 
 let testListingId;
 let createdTempListing = false;
@@ -36,10 +38,28 @@ before(async () => {
     testListingId = String(created._id);
     createdTempListing = true;
   }
+
+  const leftover = await db
+    .select({ id: Booking.id })
+    .from(Booking)
+    .where(eq(Booking.listingId, testListingId));
+  if (leftover.length > 0) {
+    const ids = leftover.map((r) => r.id);
+    await db.delete(Payment).where(inArray(Payment.bookingId, ids));
+    await db.delete(Booking).where(inArray(Booking.id, ids));
+  }
 });
 
 afterEach(async () => {
-  await db.delete(Booking).where(eq(Booking.listingId, testListingId));
+  const rows = await db
+    .select({ id: Booking.id })
+    .from(Booking)
+    .where(eq(Booking.listingId, testListingId));
+  if (rows.length > 0) {
+    const ids = rows.map((r) => r.id);
+    await db.delete(Payment).where(inArray(Payment.bookingId, ids));
+    await db.delete(Booking).where(inArray(Booking.id, ids));
+  }
 });
 
 after(async () => {
@@ -73,6 +93,54 @@ describe("bookingService direct concurrency", () => {
 
     const rejected = resA.status === "rejected" ? resA.reason : resB.reason;
     assert.equal(rejected.statusCode, 409);
+
+    const rows = await db
+      .select()
+      .from(Booking)
+      .where(eq(Booking.listingId, testListingId));
+    assert.equal(rows.length, 1);
+  });
+
+  it("allows only 1 winner out of 25 concurrent overlapping bookings and records p95 latency", async () => {
+    const N = 25;
+    const latencies = [];
+
+    const tasks = Array.from({ length: N }, (_, i) => {
+      const start = performance.now();
+      return bookingService({
+        id: testListingId,
+        userId: `bench_user_${i}`,
+        bookingData: { checkIn: "2027-06-10", checkOut: "2027-06-13" },
+      }).then(
+        (val) => {
+          latencies.push(performance.now() - start);
+          return { status: "fulfilled", value: val };
+        },
+        (err) => {
+          latencies.push(performance.now() - start);
+          return { status: "rejected", reason: err };
+        },
+      );
+    });
+
+    const results = await Promise.all(tasks);
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    const rejected = results.filter((r) => r.status === "rejected");
+
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, N - 1);
+    for (const r of rejected) {
+      if (r.reason?.statusCode !== 409) {
+        console.error("Unexpected rejection in concurrency test:", r.reason);
+      }
+      assert.equal(r.reason.statusCode, 409);
+    }
+
+    const sorted = [...latencies].sort((a, b) => a - b);
+    const p95 = sorted[Math.ceil(0.95 * sorted.length) - 1];
+    console.log(
+      `[CONCURRENCY BENCH] N=${N} | wins=${fulfilled.length} | 409_rejections=${rejected.length} | p95=${p95.toFixed(1)}ms`,
+    );
 
     const rows = await db
       .select()

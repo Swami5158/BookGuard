@@ -8,7 +8,7 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
-async function handlePaymentCaptured(paymentEntity) {
+async function handlePaymentCaptured(paymentEntity, { razorpayClient = razorpay } = {}) {
   const razorpayOrderId = paymentEntity.order_id;
   const razorpayPaymentId = paymentEntity.id;
 
@@ -16,6 +16,8 @@ async function handlePaymentCaptured(paymentEntity) {
     console.warn("payment.captured missing order_id:", razorpayPaymentId);
     return;
   }
+
+  let refundDetails = null;
 
   await db.transaction(async (tx) => {
     // 1. Find payment by order ID and lock the row to avoid concurrent webhook/verify races
@@ -34,10 +36,9 @@ async function handlePaymentCaptured(paymentEntity) {
     if (payment.status === "captured" || payment.status === "refunded") {
       return;
     }
-    // 2. Mark payment as captured
-    
+
     if (
-      paymentEntity.amount !== booking.amount ||
+      paymentEntity.amount !== payment.amount ||
       paymentEntity.currency !== payment.currency
     ) {
       console.error(
@@ -48,20 +49,21 @@ async function handlePaymentCaptured(paymentEntity) {
         .update(payments)
         .set({
           status: "failed",
-          razorpayPaymentId
-        })
-        .where(eq(payments.id, payment.id));
-      
-      return;
-    }
-
-      await tx
-        .update(payments)
-        .set({
-          status: "captured",
           razorpayPaymentId,
         })
         .where(eq(payments.id, payment.id));
+
+      return;
+    }
+
+    // 2. Mark payment as captured
+    await tx
+      .update(payments)
+      .set({
+        status: "captured",
+        razorpayPaymentId,
+      })
+      .where(eq(payments.id, payment.id));
 
     // 3. Lock and inspect the associated booking
     const [booking] = await tx
@@ -69,7 +71,6 @@ async function handlePaymentCaptured(paymentEntity) {
       .from(bookings)
       .where(eq(bookings.id, payment.bookingId))
       .for("update");
-
 
     if (!booking) {
       console.warn("No booking found for payment:", payment.id);
@@ -125,67 +126,81 @@ async function handlePaymentCaptured(paymentEntity) {
           `Late payment captured for expired booking #${booking.id}, but dates overlap booking #${conflicts[0].id}`,
         );
 
-        await razorpay.payments.refund(razorpayPaymentId, {
+        refundDetails = {
+          paymentId: razorpayPaymentId,
           amount: paymentEntity.amount,
-          notes: { reason: "Dates booked while payment was pending" },
-        });
+        };
       }
     }
   });
+
+  // 5. Call Razorpay refund API OUTSIDE the DB transaction so DB state is already committed
+  if (refundDetails) {
+    try {
+      await razorpayClient.payments.refund(refundDetails.paymentId, {
+        amount: refundDetails.amount,
+        notes: { reason: "Dates booked while payment was pending" },
+      });
+    } catch (refundErr) {
+      console.error(
+        `Automatic refund failed for payment ${refundDetails.paymentId}`, refundErr
+      );
+    }
+  }
 }
 
 async function handlePaymentFailed(paymentEntity) {
-    const razorpayOrderId = paymentEntity.order_id;
-    const razorpayPaymentId = paymentEntity.id;
+  const razorpayOrderId = paymentEntity.order_id;
+  const razorpayPaymentId = paymentEntity.id;
 
-    if (!razorpayOrderId) return;
+  if (!razorpayOrderId) return;
 
-    await db.transaction(async (tx) => {
-        const [payment] = await tx
-            .select()
-            .from(payments)
-            .where(eq(payments.razorpayOrderId, razorpayOrderId))
-            .for("update");
+  await db.transaction(async (tx) => {
+    const [payment] = await tx
+      .select()
+      .from(payments)
+      .where(eq(payments.razorpayOrderId, razorpayOrderId))
+      .for("update");
 
-        if (!payment) return;
+    if (!payment) return;
 
-        // Do not overwrite a finalized payment
-        if (payment.status === "captured" || payment.status === "refunded")
-            return;
-        
-        // update the status in payment table to "failed"
-        await tx
-            .update(payments)
-            .set({
-                status: "failed",
-                razorpayPaymentId,
-            })
-            .where(eq(payments.id, payment.id));
-    });
+    // Do not overwrite a finalized payment
+    if (payment.status === "captured" || payment.status === "refunded")
+      return;
+
+    // update the status in payment table to "failed"
+    await tx
+      .update(payments)
+      .set({
+        status: "failed",
+        razorpayPaymentId,
+      })
+      .where(eq(payments.id, payment.id));
+  });
 }
 
 async function handleRefundProcessed(refundEntity) {
-    const razorpayPaymentId = refundEntity.payment_id;
-    if (!razorpayPaymentId) return;
+  const razorpayPaymentId = refundEntity.payment_id;
+  if (!razorpayPaymentId) return;
 
-    await db.transaction(async (tx) => {
-        const [payment] = await tx
-            .select()
-            .from(payments)
-            .where(eq(payments.razorpayPaymentId, razorpayPaymentId))
-            .for("update")
-        
-        if (!payment) return;
+  await db.transaction(async (tx) => {
+    const [payment] = await tx
+      .select()
+      .from(payments)
+      .where(eq(payments.razorpayPaymentId, razorpayPaymentId))
+      .for("update")
 
-        if (payment.status === "refunded")
-            return;
+    if (!payment) return;
 
-        await tx
-            .update(payments)
-            .set({ status: "refunded" })
-            .where(eq(payments.id, payment.id))
-        
-    });
+    if (payment.status === "refunded")
+      return;
+
+    await tx
+      .update(payments)
+      .set({ status: "refunded" })
+      .where(eq(payments.id, payment.id))
+
+  });
 }
 
 module.exports = {

@@ -75,38 +75,43 @@ async function bookingService({ id, userId, bookingData }) {
     if (!Number.isFinite(numericNights) || numericNights <= 0) {
       throw new Error("Nights must be greater than 0.");
     }
-    
+
     const amountInPaise = Math.round(numericPrice * numericNights * 100);
 
     if (!Number.isFinite(amountInPaise) || amountInPaise < 100) {
       throw new Error("Order amount must be at least 100 paise.");
     }
 
-    const createdBooking = await db.transaction(async (tx) => {
+    const result = await db.execute(sql`
+      WITH new_booking AS (
+        INSERT INTO bookings (listing_id, user_id, stay_range, status, expires_at)
+        VALUES (${String(id)}, ${String(userId)}, ${stayRange}::daterange, 'pending_payment', NOW() + INTERVAL '10 minutes')
+        RETURNING id, listing_id, user_id, stay_range, status, created_at, expires_at
+      ),
+      new_payment AS (
+        INSERT INTO payments (amount, currency, booking_id)
+        SELECT ${amountInPaise}, 'INR', id FROM new_booking
+      )
+      SELECT * FROM new_booking;
+    `);
 
-      const [newBooking] = await tx.insert(bookings).values({
-        listingId: String(id),
-        userId: String(userId),
-        stayRange,
-        status: "pending_payment",
-        expiresAt,
-      })
-        .returning();
-      
-      await tx.insert(payments).values({
-        amount: amountInPaise,
-        currency: "INR",
-        bookingId: newBooking.id,
-      });
-
-      return newBooking;
-    });
+    const row = result.rows[0];
+    const createdBooking = {
+      id: row.id,
+      listingId: row.listing_id,
+      userId: row.user_id,
+      stayRange: row.stay_range,
+      status: row.status,
+      createdAt: row.created_at,
+      expiresAt: row.expires_at,
+    };
 
     return { booking: createdBooking, amountInPaise };
   }
   catch (err) {
-    if (getPgErrorCode(err) === "23P01") {
-      // another active booking is overlapping this listing and date range
+    const pgCode = getPgErrorCode(err);
+    if (pgCode === "23P01" || pgCode === "40P01") {
+      // another active booking is overlapping this listing and date range (exclusion or deadlock on GiST)
       const conflictError = new ExpressError(
         409,
         "Selected dates are already unavailable for this listing.",

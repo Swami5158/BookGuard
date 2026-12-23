@@ -49,12 +49,11 @@ module.exports.confirmBooking = async (req, res) => {
   }
 
   // Step 2: Create razorpay order 
-  const { booking, pricePerNight, nights } = bookingResult;
+  const { booking, amountInPaise } = bookingResult;
 
   try {
     const order = await createRazorpayOrder({
-      nights,
-      pricePerNight,
+      amountInPaise,
       receipt: `bkg_${booking.id}`,
     });
 
