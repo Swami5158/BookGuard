@@ -15,15 +15,11 @@ const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
-const createUserRouter = require("./routes/user.js")
-// const helmet = require('helmet');
+const createUserRouter = require("./routes/user.routes.js")
+const helmet = require('helmet');
 const mongoSanitize = require("express-mongo-sanitize");
-// const hpp = require('hpp');
-// const cors = require('cors');
-const Listing = require('./models/listing.js');
-const Booking = require('./models/booking.js');
-const Review = require('./models/review.js');
-// const User = require('./models/user.js');
+const hpp = require('hpp');
+const cors = require('cors');
 const { db } = require("./db"); // your initialized Drizzle db instance
 const { expireStaleBookings } = require("./services/bookingExpiryService");
 const webhookRouter = require("./routes/webhooks");
@@ -202,8 +198,8 @@ async function startServer() {
   });
 
   // require routes after the redis is connected
-  const listingRouter = require("./routes/listing.js");
-  const reviewRouter = require("./routes/review.js");
+  const listingRouter = require("./routes/listing.routes.js");
+  const reviewRouter = require("./routes/review.routes.js");
   const userRouter = createUserRouter({ limiterLogin, limiterSignup });
   const bookingRouter = require("./routes/bookings.routes.js");
 
@@ -226,7 +222,7 @@ app.use((err, req, res, next) => {
   res.status(statusCode).render("error.ejs", { err });
 });
 
-  app.listen(8080, () => {
+  app.listen(8080, "0.0.0.0" , () => {
     console.log("server is listening to port 8080");
   });
 
